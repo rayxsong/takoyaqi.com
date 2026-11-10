@@ -91,6 +91,7 @@ function clearAll() { queue.length = 0; gl.useProgram(P.init.p); for (const s of
 const queue = [];
 clearAll();
 // Ctrl+C (or Cmd+C) wipes the sheet
+addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) { try { parent.location.hash = '#/'; } catch (_) {} } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C') && !getSelection().toString()) { e.preventDefault(); clearAll(); } });
 
 function brush(q) {

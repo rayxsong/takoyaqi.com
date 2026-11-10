@@ -364,6 +364,11 @@ footer .social{display:flex;justify-content:center;gap:22px;margin-bottom:10px}
 .ml .count{font-size:13px;color:var(--muted);margin:-14px 0 20px}
 .ink-full{position:fixed;inset:0;z-index:1000;background:#f4f2ec}
 .ink-full iframe{width:100%;height:100%;border:0;display:block}
+.ink-back,.ink-tip{position:absolute;color:#878787;font-size:13px;letter-spacing:1px;text-transform:lowercase}
+.ink-back{top:max(18px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left))}
+.ink-back:hover{color:var(--ink)}
+.ink-tip{bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;pointer-events:none;transition:opacity 1.5s 3s;opacity:1}
+.ink-full.drawn .ink-tip{opacity:0}
 </style>
 </head>
 <body>
@@ -373,6 +378,7 @@ footer .social{display:flex;justify-content:center;gap:22px;margin-bottom:10px}
   <nav><ul id="nav">
     <li><a href="#/about" data-r="about">about</a></li>
     <li><a href="#/projects" data-r="projects">projects</a></li>
+    <li><a href="#/ink" data-r="ink">ink</a></li>
     <li><a href="https://github.com/yaqili05" target="_blank" rel="noopener">github</a></li>
     <li><a href="#/resume" data-r="resume">resume</a></li>
     <li><a href="#/contact" data-r="contact">contact</a></li>
@@ -876,8 +882,8 @@ const fig=(n,f,cap)=>`<figure class="fo-fig"><a href="images/${f}" target="_blan
       <p style="margin-top:40px"><a class="u" href="#/projects/soft-arm">about the arm →</a></p>
     </article>`;
   },
-  // hidden: not in the nav, only reachable at takoyaqi.com/#/ink
-  ink(){ return `<div class="ink-full"><iframe id="ink-frame" src="sim/ink-waves.html" title="ink waves: draw on the paper, ctrl+c clears"></iframe></div>`; },
+  // ink: full-window drawing; esc or the back link returns to the site
+  ink(){ return `<div class="ink-full"><iframe id="ink-frame" src="sim/ink-waves.html" title="ink waves: draw on the paper, ctrl+c clears"></iframe><a class="ink-back" href="#/">← yaqi li</a><span class="ink-tip">draw · ctrl+c clears · esc to leave</span></div>`; },
   notfound(){ return `<p style="margin-top:40px">not found · <a href="#/">back to projects</a></p>`; }
 };
 
@@ -900,7 +906,7 @@ function render(){
   if (route === 'projects' && parts[1] === 'soft-arm') mlPreview();
   if (route === 'ml4040') ml4040(parts[1]);
   const IF = document.getElementById('ink-frame');
-  if (IF) IF.onload = () => IF.contentWindow.focus();
+  if (IF) IF.onload = () => { IF.contentWindow.focus(); IF.contentWindow.addEventListener('pointerdown', () => IF.parentNode.classList.add('drawn'), { once: true }); };
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.r === route));
   document.title = route === 'projects' && !parts[1] ? 'yaqi li' : `${parts[1] ? parts[1].replace(/-/g,' ') : route} — yaqi li`;
 }
@@ -973,6 +979,7 @@ function ml4040(id){
 }
 
 addEventListener('hashchange', () => { render(); scrollTo(0,0); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.ink-full')) location.hash = '#/'; });
 render();
 
 document.getElementById('yr').textContent = new Date().getFullYear();
