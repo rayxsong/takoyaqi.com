@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ink — yaqi li</title>
+</head>
+<body>
+<style>
+/* One full-window sheet of paper. Nothing else. */
+:root{ --paper:#f4f2ec; color-scheme:light; }
+html,body{height:100%;margin:0;background:var(--paper);overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+#msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:15px system-ui,sans-serif;color:#6b6862}
+#msg[hidden]{display:none}
+</style>
+<canvas id="cv" aria-label="Paper. Draw to start ink waves. Right-drag to erase."></canvas>
+<div id="msg" hidden></div>
+<script>
+(() => {
+'use strict';
+const F = .014, K = .045, STEPS = 3;            // "waves" recipe, run slowly
+const cv = document.getElementById('cv');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+if (!gl || !gl.getExtension('EXT_color_buffer_float')) { const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'This browser can’t run the ink simulation (it needs WebGL 2).'; return; }
+const RES = .5;                                  // simulation cells per CSS pixel
+const SW = Math.max(200, Math.round(innerWidth * RES)), SH = Math.max(200, Math.round(innerHeight * RES));
+
+const VS = `#version 300 es
+in vec2 p; out vec2 uv; void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+const SIM = `#version 300 es
+precision highp float;
+uniform sampler2D S, M1, M2; uniform vec2 FK;
+out vec4 o;
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(S, 0);
+  #define T(x,y) texelFetch(S, clamp(p + ivec2(x,y), ivec2(0), sz - 1), 0).rg
+  vec2 c = T(0,0);
+  vec2 lap = .2 * (T(1,0) + T(-1,0) + T(0,1) + T(0,-1)) + .05 * (T(1,1) + T(-1,1) + T(1,-1) + T(-1,-1)) - c;
+  float a = c.r, b = c.g, r = a * b * b;
+  a += lap.r - r + FK.x * (1. - a);
+  b += .5 * lap.g + r - (FK.y + FK.x) * b;
+  vec4 m = texelFetch(M1, p, 0);
+  b = max(b, m.r * .9);
+  if (m.g > .5) { a = 1.; b = 0.; }
+  o = vec4(clamp(a, 0., 1.), clamp(b, 0., 1.), 0., 1.);
+}`;
+const INIT = `#version 300 es
+precision highp float; out vec4 o; void main(){ o = vec4(1., 0., 0., 1.); }`;
+const BRUSH = `#version 300 es
+precision highp float;
+uniform vec2 A, B; uniform float R; uniform int mode;
+out vec4 o;
+void main(){
+  vec2 p = gl_FragCoord.xy, ab = B - A; float t = clamp(dot(p - A, ab) / max(dot(ab, ab), 1e-4), 0., 1.);
+  float cov = 1. - smoothstep(R - 1., R + .5, length(p - A - ab * t));
+  o = mode == 0 ? vec4(cov, 0., 0., 1.) : vec4(0., cov, 0., 1.);
+}`;
+const RENDER = `#version 300 es
+precision highp float;
+in vec2 uv; uniform sampler2D S; uniform vec2 px;
+out vec4 o;
+const vec3 C0 = vec3(.957,.949,.925), C1 = vec3(.847,.831,.792), C2 = vec3(.49,.478,.455), C3 = vec3(.165,.165,.188), C4 = vec3(.067,.067,.086);
+vec3 ramp(float t){ t = clamp(t, 0., 1.) * 4.; if (t < 1.) return mix(C0, C1, t); if (t < 2.) return mix(C1, C2, t - 1.); if (t < 3.) return mix(C2, C3, t - 2.); return mix(C3, C4, t - 3.); }
+void main(){
+  float b = texture(S, uv).g;
+  vec3 col = ramp(smoothstep(.02, .42, b));
+  float bx = texture(S, uv + vec2(px.x, 0.)).g - texture(S, uv - vec2(px.x, 0.)).g;
+  float by = texture(S, uv + vec2(0., px.y)).g - texture(S, uv - vec2(0., px.y)).g;
+  vec3 n = normalize(vec3(-bx * 4.5, -by * 4.5, 1.)), L = normalize(vec3(-.55, .6, .75));
+  col *= .8 + .26 * dot(n, L);
+  o = vec4(col, 1.);
+}`;
+function sh(t, s) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
+function prog(fs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; }
+const P = { sim: prog(SIM), init: prog(INIT), brush: prog(BRUSH), render: prog(RENDER) };
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function target(internal, type, filter) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, internal, SW, SH, 0, gl.RGBA, type, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return { t, f };
+}
+const state = [target(gl.RGBA16F, gl.HALF_FLOAT, gl.LINEAR), target(gl.RGBA16F, gl.HALF_FLOAT, gl.LINEAR)], mask = target(gl.RGBA8, gl.UNSIGNED_BYTE, gl.NEAREST);
+let cur = 0;
+const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+function clearMask() { gl.bindFramebuffer(gl.FRAMEBUFFER, mask.f); gl.viewport(0, 0, SW, SH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+function clearAll() { queue.length = 0; gl.useProgram(P.init.p); for (const s of state) { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, SW, SH); quad(); } clearMask(); }
+const queue = [];
+clearAll();
+// Ctrl+C (or Cmd+C) wipes the sheet
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C') && !getSelection().toString()) { e.preventDefault(); clearAll(); } });
+
+function brush(q) {
+  gl.useProgram(P.brush.p); gl.uniform2f(P.brush.u.A, q.a.x, q.a.y); gl.uniform2f(P.brush.u.B, q.b.x, q.b.y); gl.uniform1f(P.brush.u.R, q.r); gl.uniform1i(P.brush.u.mode, q.e ? 1 : 0);
+  gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.bindFramebuffer(gl.FRAMEBUFFER, mask.f); gl.viewport(0, 0, SW, SH); quad(); gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
+}
+function step() {
+  gl.useProgram(P.sim.p); gl.uniform2f(P.sim.u.FK, F, K);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, state[cur].t); gl.uniform1i(P.sim.u.S, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mask.t); gl.uniform1i(P.sim.u.M1, 1);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, state[1 - cur].f); gl.viewport(0, 0, SW, SH); quad(); cur = 1 - cur;
+}
+function draw() {
+  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.useProgram(P.render.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, state[cur].t); gl.uniform1i(P.render.u.S, 0); gl.uniform2f(P.render.u.px, 1 / SW, 1 / SH);
+  quad();
+}
+function frame() {
+  if (queue.length) { while (queue.length) brush(queue.shift()); }
+  for (let i = 0; i < STEPS; i++) step();
+  clearMask(); draw(); requestAnimationFrame(frame);
+}
+
+let last = null, erase = false;
+const toSim = e => ({ x: e.clientX / innerWidth * SW, y: SH - e.clientY / innerHeight * SH });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); erase = e.button === 2; last = toSim(e); queue.push({ a: last, b: last, r: erase ? 14 : 4, e: erase }); });
+cv.addEventListener('pointermove', e => { if (!last) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) { const p = toSim(ev); queue.push({ a: last, b: p, r: erase ? 14 : 4, e: erase }); last = p; } });
+const up = () => { last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+// one quiet stroke so the sheet is already moving
+let prev = null; for (let i = 0; i <= 120; i++) { const t = i / 120, p = { x: SW * (.3 + .4 * t), y: SH * (.5 + .08 * Math.sin(t * Math.PI * 2)) }; if (prev) queue.push({ a: prev, b: p, r: 3, e: false }); prev = p; }
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

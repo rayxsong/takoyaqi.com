@@ -362,6 +362,8 @@ footer .social{display:flex;justify-content:center;gap:22px;margin-bottom:10px}
 .ml-grid img{width:100%;aspect-ratio:776/818;object-fit:cover}
 .ml h2.sub{font-size:14px;color:var(--muted);letter-spacing:2px;margin:60px 0 16px;text-align:left}
 .ml .count{font-size:13px;color:var(--muted);margin:-14px 0 20px}
+.ink-full{position:fixed;inset:0;z-index:1000;background:#f4f2ec}
+.ink-full iframe{width:100%;height:100%;border:0;display:block}
 </style>
 </head>
 <body>
@@ -874,6 +876,8 @@ const fig=(n,f,cap)=>`<figure class="fo-fig"><a href="images/${f}" target="_blan
       <p style="margin-top:40px"><a class="u" href="#/projects/soft-arm">about the arm →</a></p>
     </article>`;
   },
+  // hidden: not in the nav, only reachable at takoyaqi.com/#/ink
+  ink(){ return `<div class="ink-full"><iframe id="ink-frame" src="sim/ink-waves.html" title="ink waves: draw on the paper, ctrl+c clears"></iframe></div>`; },
   notfound(){ return `<p style="margin-top:40px">not found · <a href="#/">back to projects</a></p>`; }
 };
 
@@ -895,6 +899,8 @@ function render(){
     w.innerHTML = '<iframe src="sim/index.html" title="soft arm simulation" allow="fullscreen" loading="eager"></iframe>'; w.classList.add('live'); };
   if (route === 'projects' && parts[1] === 'soft-arm') mlPreview();
   if (route === 'ml4040') ml4040(parts[1]);
+  const IF = document.getElementById('ink-frame');
+  if (IF) IF.onload = () => IF.contentWindow.focus();
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.r === route));
   document.title = route === 'projects' && !parts[1] ? 'yaqi li' : `${parts[1] ? parts[1].replace(/-/g,' ') : route} — yaqi li`;
 }
