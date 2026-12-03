@@ -406,7 +406,6 @@ footer .social{display:flex;justify-content:center;gap:22px;margin-bottom:10px}
   <nav><ul id="nav">
     <li><a href="#/about" data-r="about">about</a></li>
     <li><a href="#/projects" data-r="projects">projects</a></li>
-    <li><a href="#/ink" data-r="ink">ink</a></li>
     <li><a href="https://github.com/yaqili05" target="_blank" rel="noopener">github</a></li>
     <li><a href="#/resume" data-r="resume">resume</a></li>
     <li><a href="#/contact" data-r="contact">contact</a></li>
@@ -448,8 +447,9 @@ const PROJECTS = [
   {slug:"3d-printed-chainmail", title:"3d printed chainmail", cat:"computational design · fabrication", year:2025, ratio:4/3, img:"images/cm-cover-s.jpg", custom:true},
   {slug:"gaze-to-the-stars", title:"gaze to the stars", cat:"installation", year:2025, ratio:4/3, img:"images/gaze-thumb.jpg", video:"images/gaze-loop", custom:true},
   {slug:"fontan-liver-cfd", title:"FALD prediction modeling", cat:"computational biomechanics · 1d cfd", year:2026, ratio:4/3, img:"images/fontan-loop2.jpg", video:"images/fontan-loop2", custom:true},
-  {slug:"banana-crush", title:"banana crush", cat:"physics simulation · game", year:2026, ratio:4/3, img:"images/peel-toss-loop.jpg", video:"images/peel-toss-loop", custom:true},
   {slug:"strokontogeny", title:"strokontogeny", cat:"computational drawing · artificial life", year:2026, ratio:4/3, img:"images/strokontogeny-loop.jpg", video:"images/strokontogeny-loop", custom:true},
+  {slug:"ink", title:"ink", cat:"generative drawing · reaction-diffusion", year:2026, ratio:4/3, img:"images/ink-loop.jpg", video:"images/ink-loop", custom:true},
+  {slug:"banana-crush", title:"banana crush", cat:"physics simulation · game", year:2026, ratio:4/3, img:"images/peel-toss-loop.jpg", video:"images/peel-toss-loop", custom:true},
 ].map(p => ({
   collaborators:"collaborator name, collaborator name",
   location:"cambridge, ma",
@@ -624,6 +624,7 @@ const views = {
         </a>`).join('')}</div>`;
   },
   project(slug){
+    if (slug === 'ink') return views.ink();          // full-screen drawing; also still at #/ink
     if (slug === 'coco') return views.coco();         // hidden: has a url, but isn't in the grid or the pager
     const i = PROJECTS.findIndex(p => p.slug === slug);
     if (i < 0) return views.notfound();
