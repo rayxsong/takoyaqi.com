@@ -129,6 +129,34 @@ h1.page.fo-title{text-transform:none;max-width:860px;margin:30px auto 18px;line-
 @media (max-width:640px){.fo-steps li{grid-template-columns:30px 1fr}.fo-steps li span{grid-column:2}.fo-t{font-size:12px}}
 .pt-live{height:min(80vh,720px);background:#171E55;margin-top:30px}
 .st-session{max-width:520px;border:1px solid var(--line)}
+/* coco — lend me your arm (hidden paper page) */
+.cc-hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:30px}
+.cc-hero img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.cc-cap{font-size:13px;color:var(--muted);margin-top:10px;text-align:left}
+.cc-video{display:block;width:100%;max-width:760px;aspect-ratio:16/9;background:#000}
+.cc-ds{border-top:1px solid var(--line);max-width:760px}
+.cc-ds > div{display:grid;grid-template-columns:200px 1fr;gap:6px 20px;padding:14px 0 14px 14px;border-bottom:1px solid var(--line);border-left:3px solid var(--c)}
+.cc-ds h3{font-size:15px;color:var(--ink)}
+.cc-ds h3 small{display:block;font-size:13px;color:var(--muted);letter-spacing:.5px;margin-top:2px}
+.cc-ds dl{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;align-items:baseline}
+.cc-ds dt{font-size:13px;color:var(--muted)}
+.cc-ds dd{display:flex;flex-wrap:wrap;gap:5px}
+.cc-chip{font-size:12.5px;line-height:1;padding:5px 9px;border-radius:20px;border:1px solid #bbb;color:var(--text)}
+.cc-chip.on{background:#222;border-color:#222;color:#fff}
+.cc-key{font-size:13px;color:var(--muted);margin-top:10px;display:flex;align-items:center;gap:8px}
+.cc-board{margin-top:30px}
+.cc-board img{width:100%;height:auto;border:1px solid var(--line)}
+.cc-panels{display:grid;grid-template-columns:1fr 1fr;gap:20px 40px;max-width:760px;margin-top:6px}
+.cc-panels ol{list-style:none;border-top:1px solid var(--line)}
+.cc-panels li{display:grid;grid-template-columns:24px 80px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cc-panels li::before{content:counter(list-item);color:var(--muted);font-size:12px;padding-top:2px}
+.cc-panels b{font-weight:400;color:var(--ink)}
+.cc-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:680px;margin-top:22px}
+.cc-pair img{width:100%;aspect-ratio:5/4;object-fit:cover}
+.cc-refs summary{cursor:pointer;color:var(--ink);font-size:14px;letter-spacing:.5px}
+.cc-refs ol{margin:14px 0 0 20px;font-size:13px;color:var(--muted);text-transform:none;max-width:760px}
+.cc-refs li{margin-bottom:6px}
+@media (max-width:760px){.cc-hero,.cc-pair,.cc-panels{grid-template-columns:1fr}.cc-ds > div{grid-template-columns:1fr}.cc-ds dl{grid-template-columns:1fr}.cc-ds dt{margin-top:4px}}
 .st-live{height:min(82vh,760px);min-height:560px;background:#e9ecef;margin-top:30px}
 .pt-metrics{list-style:none;margin-top:14px;max-width:680px;border-top:1px solid var(--line)}
 .pt-metrics li{display:grid;grid-template-columns:150px 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -596,6 +624,7 @@ const views = {
         </a>`).join('')}</div>`;
   },
   project(slug){
+    if (slug === 'coco') return views.coco();         // hidden: has a url, but isn't in the grid or the pager
     const i = PROJECTS.findIndex(p => p.slug === slug);
     if (i < 0) return views.notfound();
     if (slug === 'soft-arm') return views.softarm(i);
@@ -759,6 +788,73 @@ const fig=(n,f,cap)=>`<figure class="fo-fig"><a href="images/${f}" target="_blan
         <div class="st-session">${loopVideo('images/strokontogeny-session', 'images/strokontogeny-session.jpg', 720/802)}</div>
         <p class="fine">screen recording at 2× speed: two founders, one red and one yellow, fill the canvas with orange children; then new drawings (a blue loop, a red star) break into the converged colony.</p></div></section>
       <div class="pager"><a href="#/projects/${prev.slug}">← ${ttl(prev.title)}</a><a href="#/projects">all projects</a><a href="#/projects/${next.slug}">${ttl(next.title)} →</a></div>
+    </article>`;
+  },
+  coco(){
+    // design space (paper fig. 2): principle, the property of public space behind it, colour, then two dimensions of [option, selected-for-coco]
+    const DS = [
+      ["accessible and safe","open to anyone","#2f5fa8",[["who is guided",[["one person",1],["with companion",1],["group",1],["passers-by",0]]],["contact",[["none",1],["brief touch",1],["held",1]]]]],
+      ["legible and intuitive","seen by all, once","#2f8a6d",[["guidance act",[["point",1],["trace",1],["lead",1],["sequence",1],["hand off",1]]],["preview",[["none",0],["spoken",1],["by touch",1]]]]],
+      ["adaptive and fail-safe","uncontrollable","#c0622b",[["pace",[["robot",0],["visitor",0],["shared",1]]],["confirmation",[["none",0],["point-back",1],["continuous contact",1]]]]],
+      ["low-cost and maintainable","must last","#6b7d2a",[["arm stiffness",[["soft pointer",1],["firm handle",1],["shifts by task",1]]],["mounting",[["fixed post",0],["mobile base",1],["relay of arms",0]]]]],
+      ["empowering, not replacing","belongs to its people","#7a5aa8",[["initiative",[["visitor asks",1],["robot offers",1],["staff dispatch",0]]],["wayfinding stage",[["orientation",1],["route choice",1],["monitoring",1],["destination",1]]]]],
+    ];
+    const MODES = [["lead","the visitor holds a sleeve near the tip. pulling all three tendons at once firms the arm, while still letting it give way to a tug.","held"],["trace","one continuous bend shows the next change in the route, such as an upward curve at the stairs.","in the air"],["point","the tip aims at a landmark in view, so visitors can pick it out from things nearby.","visible goal"],["sequence","directional gestures in route order: forward, then left, then up.","route steps"]];
+    const HOSP = [["offer","touch, wait for the grip"],["walk","a tug slows coco; let go and it stops"],["preview","the hand feels the turn 1.5 s before coco turns"],["arrive","hand over at the desk"]];
+    const STN = [["greet","face the asker, sweep the group"],["trace","draw the route in the air"],["point","rest on the stairs; the collar shows the line colour"],["confirm","“that way?” — a nod, then the signs"]];
+    const REFS = ["Abidi & Cianchetti. On Intrinsic Safety of Soft Robots. Frontiers in Robotics and AI, 2017.","Allen. Gestures Accompanying Verbal Route Directions. Spatial Cognition and Computation, 2003.","Arnold & Scheutz. The Tactile Ethics of Soft Robotics. Soft Robotics, 2017.","Azenkot, Feng & Cakmak. Enabling Building Service Robots to Guide Blind People. HRI 2016.","Bennett et al. Accessibility and The Crowded Sidewalk. DIS 2021.","Bohus & Horvitz. Models for Multiparty Engagement in Open-World Dialog. SIGDIAL 2009.","Bohus, Saw & Horvitz. Directions Robot: In-the-Wild Experiences and Lessons Learned. AAMAS 2014.","Dragan, Lee & Srinivasa. Legibility and Predictability of Robot Motion. HRI 2013.","Golledge (ed.). Wayfinding Behavior. Johns Hopkins University Press, 1999.","Guerreiro et al. Airport Accessibility and Navigation Assistance for People with Visual Impairments. CHI 2019.","Guerreiro et al. CaBot: An Autonomous Navigation Robot for Blind People. ASSETS 2019.","Hawes et al. The STRANDS Project: Long-Term Autonomy in Everyday Environments. IEEE RAM, 2017.","Holladay, Dragan & Srinivasa. Legible Robot Pointing. RO-MAN 2014.","Hölscher et al. Up the Down Staircase: Wayfinding Strategies in Multi-Level Buildings. J. Environmental Psychology, 2006.","Jørgensen, Bojesen & Jochum. Is a Soft Robot More “Natural”? IJSR, 2022.","Kayukawa et al. Enhancing Blind Visitor’s Autonomy in a Science Museum Using an Autonomous Navigation Robot. CHI 2023.","Mutlu & Forlizzi. Robots in Organizations. HRI 2008.","NPR. This Time, Humans Triumph Over Robots As They Take Back Hotel Jobs. 2019.","Okuno et al. Providing Route Directions: Design of Robot’s Utterance, Gesture, and Timing. HRI 2009.","Paez-Granados & Billard. Crash Test-Based Assessment of Injury Risks. Scientific Reports, 2022.","Passini. Wayfinding in Architecture. Van Nostrand Reinhold, 1984.","Passini & Proulx. Wayfinding without Vision. Environment and Behavior, 1988.","Pelikan, Reeves & Cantarutti. Encountering Autonomous Robots on Public Streets. HRI 2024.","Probst et al. Psychosocial Reactions to a Soft Growing Robot. IISE Trans. Occupational Ergonomics and Human Factors, 2024.","Riek. Wizard of Oz Studies in HRI. J. Human-Robot Interaction, 2012.","Rus & Tolley. Design, Fabrication and Control of Soft Robots. Nature, 2015.","Saha et al. Closing the Gap: The Last-Few-Meters Wayfinding Problem. ASSETS 2019.","Shinohara & Wobbrock. In the Shadow of Misperception. CHI 2011.","Triebel et al. SPENCER: A Socially Aware Service Robot for Passenger Guidance in Busy Airports. FSR, 2016.","Wiener, Welsh & Blasch (eds.). Foundations of Orientation and Mobility. AFB Press, 2010.","Xiao et al. Robotic Guide Dog: Leash-Guided Hybrid Physical Interaction. ICRA 2021."];
+    const chip = ([t,on]) => `<span class="cc-chip${on?' on':''}">${t}</span>`;
+    const panels = (name, P) => `<div><h3 style="margin-bottom:8px">${name}</h3><ol>${P.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></div>`;
+    return `<article class="case fo cc">
+      <h1 class="page fo-title">Lend Me Your Arm: A Soft Robotic Arm Guide for Accessible Wayfinding in Public Space</h1>
+      <p class="fo-authors"><b>Yaqi Li</b>, Yuxin Ray Song</p>
+      <p class="fo-cite">HRI 2027 student design competition · Santa Clara, CA</p>
+      <div class="cc-hero"><img src="images/coco-hospital.jpg" alt="illustration: coco leads a blind visitor down a hospital corridor by the arm"><img src="images/coco-station.jpg" alt="illustration: coco traces a route in the air for a group in a subway station"></div>
+      <p class="cc-cap">coco in its two proposed interactions: leading a blind visitor through a hospital by the arm, and tracing a route in the air for a group in a subway station. both are generated illustrations of the intended deployment, not photographs.</p>
+
+      <section class="two"><h2>video</h2><div>
+        <video class="cc-video" controls playsinline preload="metadata" poster="images/coco-video.jpg"><source src="images/coco-video.mp4" type="video/mp4"></video>
+        <p class="cc-cap">the coco arm giving directions in a public atrium, recovering a lost grip by searching for the user's hand, and guiding a blind user through a simulated hospital corridor.</p></div></section>
+
+      <section class="two"><h2>overview</h2><div>
+        <p>large public buildings are hard to find your way through: a blind visitor heading to an appointment, a group looking for the right platform in a crowded station. when people ask a stranger for help, two human techniques work. a sighted guide offers an arm to hold, and someone giving directions draws the route in the air with their hands.</p>
+        <p>a soft robot arm can do both. it gives way when touched, so it can be held, and because it bends continuously it can take the shape of a route rather than only point along it. we propose five design principles for robots in public space, a ten-dimension design space for soft-arm wayfinding guides, and coco, a three-tendon origami arm meant to ride on a wheeled base, with two worked examples drawn from that space.</p></div></section>
+
+      <section class="two"><h2>design space</h2><div>
+        <p>each principle answers a property of shared public space and governs two design dimensions, ruling options in or out. filled options are the ones chosen for the proposed mobile coco.</p>
+        <div class="cc-ds" style="margin-top:20px">${DS.map(([p,why,c,dims])=>`<div style="--c:${c}"><h3>${p}<small>${why}</small></h3><dl>${dims.map(([d,o])=>`<dt>${d}</dt><dd>${o.map(chip).join('')}</dd>`).join('')}</dl></div>`).join('')}</div>
+        <p class="cc-key">${chip(['selected',1])} in the proposed coco design</p>
+        <p style="margin-top:1.6em"><b style="font-weight:400;color:var(--ink)">open to anyone → accessible and safe.</b> the design should work for a visitor who can't use visual cues and for a group, and contact needs an assessment of physical risk, perceived safety and effects on foot traffic.</p>
+        <p><b style="font-weight:400;color:var(--ink)">seen by all, once → legible and intuitive.</b> encounters are brief and watched by passers-by, so the act should fit how far away the goal is (a point for what is in view, a trace or a lead for what isn't) and reuse what people already know: the sighted-guide grip and drawing a route in the air. every turn is announced before it happens.</p>
+        <p><b style="font-weight:400;color:var(--ink)">uncontrollable → adaptive and fail-safe.</b> crowds and routes change, so pace and understanding are measured, not assumed. letting go stops the guide, a point-back reveals a misread trace, and a blocked route makes coco say it's stuck, replan, or hand over.</p>
+        <p><b style="font-weight:400;color:var(--ink)">must last → low-cost and maintainable.</b> long deployments expose maintenance costs that can outweigh the benefits, so one arm of printed modules becomes a soft pointer or a firm handle by tendon tension alone, on the simplest mount the task allows.</p>
+        <p><b style="font-weight:400;color:var(--ink)">belongs to its people → empowering, not replacing.</b> help is asked for, or offered and declinable. coco covers only the stages where help is missing and hands the rest back to the visitor, to signs, or to staff, who stay responsible for the space.</p></div></section>
+
+      <section class="two"><h2>coco</h2><div>
+        <p>coco uses the three-tendon origami arm from the <a class="u" href="#/projects/soft-arm">tactile soft robot arm</a> project. the proposed mobile guide adds a telescoping mast, a wheeled base, a light collar, a speaker and a caption screen. an agentic system picks from predefined skills, within motion limits. it has four guidance modes:</p>
+        <ul class="pt-metrics">${MODES.map(([a,b,w])=>`<li><span>${a}</span><i>${b}</i><b>${w}</b></li>`).join('')}</ul></div></section>
+
+      <section class="two"><h2>two designs</h2><div>
+        <p>the same arm, applied two ways: tactile guidance for one visitor, and a shared visual cue for a group.</p>
+        <figure class="cc-board"><a href="images/coco-storyboard.jpg" target="_blank" rel="noopener"><img src="images/coco-storyboard.jpg" alt="storyboards of the hospital and subway station interactions, four panels each" loading="lazy"></a><figcaption class="cc-cap">storyboards of the proposed hospital (top) and subway station (bottom) interactions. layouts and signs are schematic.</figcaption></figure>
+        <div class="cc-panels" style="margin-top:24px">${panels('hospital', HOSP)}${panels('station', STN)}</div>
+        <p style="margin-top:1.6em"><b style="font-weight:400;color:var(--ink)">hospital.</b> a radiology visit at massachusetts general hospital. the visitor can find, accept and release the arm while keeping their cane hand free. a touch preview lets them feel a turn coming, though a subtle bend may be missed. pace is shared: they can slow or stop coco through the grip. one arm doubles as a compliant handle, with a sleeve staff can clean between visitors, and coco leaves check-in to the visitor and reception.</p>
+        <p><b style="font-weight:400;color:var(--ink)">subway station.</b> travelers at boston's downtown crossing looking for the red line to kendall/mit. coco gives contact-free directions from a spot that keeps the concourse clear, pairing a simple bend with speech and captions, since people see the arm from different angles and may not hear well. it checks how the group read the bend before they commit, then hands navigation back to them and the station's signs.</p></div></section>
+
+      <section class="two"><h2>constraints</h2><div>
+        <p>three tendons bend all eight origami modules together, so the controller sets the direction and amount of bending but can't shape each module. that limits the arm to a small set of motions: a trace shows only the next major change in direction, and base heading and speech carry the rest. the arm must resist a light grip yet yield to a tug; the controller bounds tendon motion and checks a halt flag before moving. grip force, release detection, pinch points, tendon breakage and mobile-base hazards still need assessment.</p>
+        <p>alternatives exist: a phone gives private directions where indoor positioning works, a rigid-handle guide supports continuous contact, signs or a display serve a group on a simple route, and staff handle the unusual. the soft arm matters where touch or a visible bend conveys the next movement.</p></div></section>
+
+      <section class="two"><h2>status</h2><div>
+        <p><b style="font-weight:400;color:var(--ink)">done:</b> the fixed-mount arm prototype, its sensors, and the agentic system for goal finding and user interaction. <b style="font-weight:400;color:var(--ink)">next:</b> mount the arm on the mobile base, tune its grip stiffness, and integrate the base and screen with the guidance skills, then test and film both scenarios on taped lab routes.</p>
+        <div class="cc-pair"><img src="images/coco-grip.jpg" alt="a hand holds the tip of the coco arm" loading="lazy"><img src="images/coco-bend.jpg" alt="a person interacts with the coco arm as it bends toward a target" loading="lazy"></div>
+        <p class="cc-cap">the current coco arm on a fixed mount: a hand holds the tip (left); the arm bends toward a target (right).</p>
+        <p style="margin-top:1.6em">at hri 2027 we plan to demonstrate tactile leading and turn previews on a short taped route, and a group demo where visitors ask for directions to a booth and follow a trace with captions. both use predefined skills on fixed routes; anything controlled remotely will be disclosed as wizard-of-oz. success means the arm stays steady under a light grip, yields to a gentle pull and stops on release; the touch preview leads each turn by at least a second; trace and speech agree; and both routes finish without unsafe contact.</p></div></section>
+
+      <section class="two"><h2>references</h2><div>
+        <details class="cc-refs"><summary>${REFS.length} references</summary><ol>${REFS.map(r=>`<li>${esc(r)}</li>`).join('')}</ol></details></div></section>
+
+      <div class="pager"><a href="#/projects">all projects</a></div>
     </article>`;
   },
   gaze(i){
